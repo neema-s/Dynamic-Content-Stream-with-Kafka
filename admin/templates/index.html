@@ -5,7 +5,7 @@
   <title>Admin - Topic Management</title>
   <link rel="stylesheet" href="/static/style.css">
   <script>
-    // 🔁 Auto-refresh active topics counter every 5 seconds
+    // Auto-refresh active topics counter every 5 seconds
     async function refreshActiveTopics() {
       try {
         const resp = await fetch('/api/active_topics');
@@ -30,7 +30,7 @@
   <div class="container">
     <h1>Admin: Topic Management</h1>
 
-    <!-- ✅ Add New Topic -->
+    <!-- Add New Topic -->
     <section class="card">
       <h2>Add New Topic</h2>
       <form action="/add_topic" method="post">
@@ -39,7 +39,7 @@
       </form>
     </section>
 
-    <!-- ✅ All Topics Table -->
+    <!-- All Topics Table -->
     <section class="card">
       <h2>All Topics</h2>
       <table>
@@ -82,7 +82,7 @@
       </table>
     </section>
 
-    <!-- ✅ Active Topics Counter -->
+    <!-- Active Topics Counter -->
     <section class="card">
       <h2>Active Topics (<span id="active-count">0</span>)</h2>
       <p>Automatically updates every 5 seconds.</p>

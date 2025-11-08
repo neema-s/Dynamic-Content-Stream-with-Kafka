@@ -7,9 +7,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = f"sqlite:///{config.DB_PATH}"
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db.init_app(app)
 
-# ==========================
 #   API ENDPOINTS (For Producer & Consumer)
-# ==========================
 
 @app.route("/api/approved_topics", methods=["GET"])
 def api_approved_topics():
@@ -47,7 +45,7 @@ def api_all_subscriptions():
         } for s in subs
     ])
 
-# ✅ New JSON-based unsubscribe endpoint
+# JSON-based unsubscribe endpoint
 @app.route("/api/unsubscribe", methods=["POST"])
 def api_unsubscribe():
     """Unsubscribe a user from a topic (called by Consumer)."""
@@ -65,12 +63,10 @@ def api_unsubscribe():
 
     db.session.delete(sub)
     db.session.commit()
-    print(f"❎ Unsubscribed {user} from {topic}")
+    print(f" Unsubscribed {user} from {topic}")
     return jsonify({"message": f"{user} unsubscribed from {topic}"}), 200
 
-# ==========================
 #   ADMIN PANEL (UI)
-# ==========================
 
 @app.route("/")
 def index():
@@ -83,7 +79,7 @@ def subscriptions():
     topics = Topic.query.order_by(Topic.topic_name).all()
     return render_template("subscriptions.html", subs=subs, topics=topics)
 
-# ---------- Topic Management ----------
+# Topic Management 
 @app.route("/add_topic", methods=["POST"])
 def add_topic():
     name = request.form.get("topic_name", "").strip()
@@ -128,7 +124,7 @@ def delete_topic(tid):
     db.session.commit()
     return redirect("/")
 
-# ---------- Subscription Management ----------
+# Subscription Management 
 @app.route("/api/subscribe", methods=["POST"])
 @app.route("/subscribe", methods=["POST"])
 def subscribe():
@@ -145,7 +141,7 @@ def subscribe():
         if not existing:
             db.session.add(UserSubscription(user_name=user, topic_name=topic))
             db.session.commit()
-            print(f"✅ New subscription: {user} -> {topic}")
+            print(f" New subscription: {user} -> {topic}")
             if request.is_json:
                 return jsonify({"message": "Subscription added"}), 201
     if request.is_json:
@@ -159,7 +155,7 @@ def unsubscribe(sub_id):
     db.session.commit()
     return redirect("/subscriptions")
 
-# ---------- Debug & Startup ----------
+# Debug & Startup 
 @app.route("/debug/reset", methods=["POST"])
 def debug_reset():
     db.drop_all()
@@ -170,5 +166,5 @@ if __name__ == "__main__":
     if not os.path.exists(config.DB_PATH):
         with app.app_context():
             db.create_all()
-            print("✅ Database created at", config.DB_PATH)
+            print(" Database created at", config.DB_PATH)
     app.run(host=config.HOST, port=config.PORT, debug=config.DEBUG)
