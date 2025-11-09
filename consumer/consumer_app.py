@@ -1,14 +1,11 @@
 """
-============================================================
 Multi-User Dynamic Kafka Consumer with Tabs (Node 3)
-Big Data 2025 – UE23CS343AB2 Project 2
-------------------------------------------------------------
+[Code by Keerthana]
 Features:
  - 3 Independent Consumer Tabs (visible at top)
  - Each user can subscribe/unsubscribe independently
  - Real-time message consumption for all users
  - Live admin database updates
-------------------------------------------------------------
 """
 
 import streamlit as st
@@ -23,9 +20,7 @@ from kafka import KafkaConsumer
 from kafka.errors import NoBrokersAvailable, KafkaError
 from collections import defaultdict
 
-# ============================================================
 # CONFIGURATION
-# ============================================================
 BROKER = "10.147.17.172:9092"
 ADMIN_API = "http://10.147.17.174:5000"
 POLL_TIMEOUT_MS = 1000
@@ -33,17 +28,13 @@ UI_REFRESH_INTERVAL = 1
 TOPIC_REFRESH_INTERVAL = 5
 MAX_MESSAGES_DISPLAY = 50
 
-# ============================================================
 # LOGGING
-# ============================================================
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s"
 )
 
-# ============================================================
 # PAGE CONFIG - MUST BE FIRST
-# ============================================================
 st.set_page_config(
     page_title="Multi-User Kafka Consumer",
     page_icon="📡",
@@ -51,10 +42,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# ============================================================
 # HELPER FUNCTIONS
-# ============================================================
-
 def fetch_active_topics():
     try:
         response = requests.get(f"{ADMIN_API}/api/active_topics", timeout=5)
@@ -89,9 +77,7 @@ def notify_admin_unsubscribe(user, topics):
         except Exception as e:
             logging.error(f"Unsubscribe failed: {e}")
 
-# ============================================================
 # CONSUMER THREAD
-# ============================================================
 
 class ConsumerThread(threading.Thread):
     def __init__(self, username, consumer_id, message_queue):
@@ -187,9 +173,7 @@ class ConsumerThread(threading.Thread):
                 "message": f"Error: {str(e)}"
             })
 
-# ============================================================
 # SESSION STATE INIT
-# ============================================================
 
 if "initialized" not in st.session_state:
     st.session_state.initialized = True
@@ -207,9 +191,8 @@ if "initialized" not in st.session_state:
         st.session_state[f"{prefix}_subscribed"] = []
         st.session_state[f"{prefix}_stats"] = defaultdict(int)
 
-# ============================================================
+
 # MAIN UI
-# ============================================================
 
 st.title("📡 Multi-User Kafka Consumer Dashboard")
 st.caption("3 Independent Consumers | Real-time Streaming | UE23CS343AB2 Project 2")
@@ -234,19 +217,14 @@ if time.time() - st.session_state.last_refresh > TOPIC_REFRESH_INTERVAL:
 
 st.divider()
 
-# ============================================================
-# 👇 TABS FOR 3 CONSUMERS - THIS IS THE KEY PART
-# ============================================================
-
+# TABS FOR 3 CONSUMERS 
 tab1, tab2, tab3 = st.tabs([
     "👤 Consumer 1",
     "👤 Consumer 2", 
     "👤 Consumer 3"
 ])
 
-# ============================================================
 # RENDER EACH TAB
-# ============================================================
 
 def render_consumer(tab, consumer_idx):
     prefix = f"c{consumer_idx}"
@@ -327,7 +305,7 @@ def render_consumer(tab, consumer_idx):
             else:
                 st.info("⚪ Stopped")
             
-            # === BUTTON ACTIONS ===
+            # BUTTON ACTIONS 
             if start:
                 if not selected:
                     st.error("Select at least 1 topic!")
@@ -378,7 +356,7 @@ def render_consumer(tab, consumer_idx):
                     st.success("✅ Updated!")
                     st.rerun()
         
-        # ===== RIGHT: MESSAGES =====
+        # RIGHT: MESSAGES 
         with right:
             st.subheader(f"📨 Live Messages - {username}")
             
@@ -417,18 +395,12 @@ def render_consumer(tab, consumer_idx):
                 else:
                     st.info("👆 Start consumer to see messages")
 
-# ============================================================
 # RENDER ALL 3 TABS
-# ============================================================
-
 render_consumer(tab1, 0)
 render_consumer(tab2, 1)
 render_consumer(tab3, 2)
 
-# ============================================================
 # AUTO-REFRESH
-# ============================================================
-
 any_running = any(st.session_state[f"c{i}_running"] for i in range(3))
 if any_running:
     time.sleep(UI_REFRESH_INTERVAL)
