@@ -1,17 +1,17 @@
 """
-============================================================
+
 Dynamic Kafka Producer (Node 1)
-Big Data 2025 – UE23CS343AB2 Project 2
-------------------------------------------------------------
+Big Data 2025 – UE23CS343AB2 Project 2 Team 26
+
 Implements:
- - Topic Watcher Thread  → Auto topic creation/deletion via Admin API
- - Publisher Thread      → Publishes messages to Kafka topics
- - Streamer Thread       → Streams Reddit/mock data continuously
- - Input Listener Thread → Accepts live/file input
-------------------------------------------------------------
-Author: <Your Name>
+ - Topic Watcher Thread
+ - Publisher Thread
+ - Streamer Thread
+ - Input Listener Thread
+
+Author: PES2UG23CS362
 Node: Producer (Node 1)
-============================================================
+
 """
 
 import threading
@@ -27,19 +27,18 @@ from kafka import KafkaProducer
 from kafka.admin import KafkaAdminClient, NewTopic
 from kafka.errors import TopicAlreadyExistsError, KafkaTimeoutError, NoBrokersAvailable
 
-# ============================================================
+
 # CONFIGURATION
-# ============================================================
-BROKER = "10.147.17.172:9092"            # Kafka Broker (Node 2)
-ADMIN_API = "http://10.147.17.174:5000"  # Admin + DB Node (Node 4)
-POLL_INTERVAL = 5                        # Poll frequency for Admin API
+BROKER = "10.147.17.172:9092"            #kafka broker ip
+ADMIN_API = "http://10.147.17.174:5000"  # Admin/DB Node 
+POLL_INTERVAL = 5                        
 
 # Reddit API credentials
 REDDIT_CLIENT_ID = "4FNBhv-I8IGnNCUmjDDZNg"
 REDDIT_SECRET = "4yZSw1I6AWQxJmy-MM3kMVaWtTae2g"
 REDDIT_USER_AGENT = "KafkaStreamApp:v1.0"
 
-# Predefined Topic → Subreddit mapping
+# Mapping between Kafka topic names and Reddit subreddits
 TOPIC_SUBREDDITS = {
     "catmemes": "CatMemes",
     "funny-animals": "FunnyAnimals",
@@ -49,40 +48,34 @@ TOPIC_SUBREDDITS = {
     "worldnews": "worldnews",
 }
 
-# ============================================================
-# LOGGING SETUP
-# ============================================================
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] [%(threadName)s] %(message)s",
     datefmt="%H:%M:%S",
 )
 
-# ============================================================
-# GLOBALS
-# ============================================================
+
 msg_queue = queue.Queue(maxsize=1000)
 stop_event = threading.Event()
 active_topics = set()
 seen_posts = set()
 
-# ============================================================
-# REDDIT CLIENT
-# ============================================================
+
+# Initialize connection to Reddit API
 try:
     reddit = praw.Reddit(
         client_id=REDDIT_CLIENT_ID,
         client_secret=REDDIT_SECRET,
         user_agent=REDDIT_USER_AGENT,
     )
-    logging.info("✅ Reddit API initialized successfully")
+    logging.info("Reddit API initialized successfully")
 except Exception as e:
-    logging.error("❌ Failed to initialize Reddit API: %s", e)
+    logging.error("Failed to initialize Reddit API: %s", e)
     reddit = None
 
-# ============================================================
-# KAFKA CLIENT INITIALIZATION
-# ============================================================
+
+#kafka client initialization
 def init_kafka_clients():
     """Initialize Kafka Admin and Producer clients."""
     try:
@@ -93,17 +86,16 @@ def init_kafka_clients():
             retries=5,
             acks="all",
         )
-        logging.info("✅ Connected to Kafka broker at %s", BROKER)
+        logging.info("Connected to Kafka broker at %s", BROKER)
         return admin, producer
     except NoBrokersAvailable:
-        logging.error("❌ Kafka broker unavailable at %s. Start Kafka first.", BROKER)
+        logging.error("Kafka broker unavailable at %s. Start Kafka first.", BROKER)
         raise
 
 admin_client, producer = init_kafka_clients()
 
-# ============================================================
+
 # THREAD 1 – TOPIC WATCHER
-# ============================================================
 def topic_watcher():
     """Continuously polls Admin API for approved topics and creates/deletes them in Kafka."""
     logging.info("🔍 Topic Watcher started (poll interval: %ss)", POLL_INTERVAL)
@@ -117,7 +109,7 @@ def topic_watcher():
                 resp.raise_for_status()
                 approved_topics = set(resp.json())
             except Exception as e:
-                logging.warning("⚠️ Admin API unavailable (%s). Skipping this poll cycle.", e)
+                logging.warning("Admin API unavailable (%s). Skipping this poll cycle.", e)
                 time.sleep(POLL_INTERVAL)
                 continue
 
@@ -130,15 +122,15 @@ def topic_watcher():
                         admin_client.create_topics([
                             NewTopic(name=topic, num_partitions=3, replication_factor=1)
                         ])
-                        logging.info("🆕 Created new Kafka topic: %s", topic)
+                        logging.info("Created new Kafka topic: %s", topic)
                         requests.post(f"{ADMIN_API}/api/mark_active/{topic}")
                         active_topics.add(topic)
                     except TopicAlreadyExistsError:
                         active_topics.add(topic)
                     except KafkaTimeoutError:
-                        logging.warning("⚠️ Timeout creating topic %s", topic)
+                        logging.warning("Timeout creating topic %s", topic)
                     except Exception as e:
-                        logging.error("❌ Error creating topic %s: %s", topic, e)
+                        logging.error("Error creating topic %s: %s", topic, e)
                 elif topic not in active_topics:
                     # Reactivate existing topic
                     requests.post(f"{ADMIN_API}/api/mark_active/{topic}")
@@ -147,20 +139,19 @@ def topic_watcher():
             # === REMOVE DEACTIVATED TOPICS (ONLY IF EXPLICITLY REMOVED BY ADMIN) ===
             for topic in list(active_topics):
                 if topic not in approved_topics:
-                    logging.info("🗑️ Topic removed (deactivated by Admin): %s", topic)
+                    #logging.info("Topic removed (deactivated by Admin): %s", topic)
                     active_topics.remove(topic)
 
         except Exception as e:
-            logging.error("❌ Topic Watcher error: %s", e)
+            logging.error("Topic Watcher error: %s", e)
 
         time.sleep(POLL_INTERVAL)
 
-# ============================================================
+
 # THREAD 2 – PUBLISHER
-# ============================================================
 def publisher_worker():
     """Reads from queue and publishes messages to Kafka topics."""
-    logging.info("🚀 Publisher thread started.")
+    logging.info("Publisher thread started.")
     while not stop_event.is_set():
         try:
             topic, payload = msg_queue.get(timeout=2)
@@ -168,19 +159,18 @@ def publisher_worker():
                 continue
             producer.send(topic, value=payload)
             producer.flush()
-            logging.info("📤 Published → [%s]: %s", topic, payload.get("title", "No title"))
+            logging.info("Published → [%s]: %s", topic, payload.get("title", "No title"))
         except queue.Empty:
             continue
         except Exception as e:
-            logging.error("❌ Publisher error: %s", e)
+            logging.error("Publisher error: %s", e)
             time.sleep(2)
 
-# ============================================================
+
 # THREAD 3 – DATA STREAMER (REDDIT)
-# ============================================================
 def data_streamer():
     """Continuously fetches live Reddit or mock posts for each active topic."""
-    logging.info("📰 Data Streamer started.")
+    logging.info("Data Streamer started.")
     global seen_posts
 
     while not stop_event.is_set():
@@ -209,10 +199,10 @@ def data_streamer():
                         "source": "reddit",
                     }
                     msg_queue.put((topic, data))
-                    logging.info("🆕 Queued Reddit post → topic=%s (r/%s)", topic, subreddit_name)
+                    logging.info("Queued Reddit post → topic=%s (r/%s)", topic, subreddit_name)
 
             except Exception as e:
-                logging.warning("⚠️ Reddit fetch failed for %s: %s", subreddit_name, e)
+                logging.warning("Reddit fetch failed for %s: %s", subreddit_name, e)
                 mock_data = {
                     "title": f"Generated mock post for {topic}",
                     "score": random.randint(1, 1000),
@@ -223,12 +213,11 @@ def data_streamer():
 
         time.sleep(10)
 
-# ============================================================
+
 # THREAD 4 – INPUT LISTENER
-# ============================================================
 def input_listener():
     """Accepts manual or file input for manual message injection."""
-    logging.info("🎧 Input Listener started. Type 'topic: message' or 'file:<path>' to load file.")
+    logging.info("Input Listener started. Type 'topic: message' or 'file:<path>' to load file.")
     while not stop_event.is_set():
         try:
             user_input = input("> ").strip()
@@ -239,7 +228,7 @@ def input_listener():
             if user_input.startswith("file:"):
                 path = user_input.split("file:", 1)[1].strip()
                 if not os.path.exists(path):
-                    logging.error("❌ File not found: %s", path)
+                    logging.error("File not found: %s", path)
                     continue
                 with open(path, "r") as f:
                     for line in f:
@@ -251,7 +240,7 @@ def input_listener():
                                 "source": "file",
                             }
                             msg_queue.put((topic.strip(), payload))
-                            logging.info("📁 Queued from file → %s", topic)
+                            logging.info("Queued from file → %s", topic)
                 continue
 
             # Manual input
@@ -265,23 +254,22 @@ def input_listener():
                         "source": "manual",
                     }
                     msg_queue.put((topic, payload))
-                    logging.info("🧠 Queued manual message → %s", topic)
+                    logging.info("Queued manual message → %s", topic)
                 else:
-                    logging.warning("⚠️ Invalid input format.")
+                    logging.warning("Invalid input format.")
             else:
-                logging.warning("⚠️ Use 'topic: message' format.")
+                logging.warning("Use 'topic: message' format.")
         except Exception as e:
-            logging.error("❌ Input listener error: %s", e)
+            logging.error("Input listener error: %s", e)
 
-# ============================================================
+
 # MAIN FUNCTION
-# ============================================================
 if __name__ == "__main__":
     try:
         logging.info("=" * 60)
-        logging.info("🔗 Starting Producer Node (Node 1)")
+        logging.info("Starting Producer Node (Node 1)")
         logging.info("=" * 60)
-
+        # Launch all worker threads
         threads = [
             threading.Thread(target=topic_watcher, name="TopicWatcher", daemon=True),
             threading.Thread(target=publisher_worker, name="Publisher", daemon=True),
@@ -292,16 +280,16 @@ if __name__ == "__main__":
         for t in threads:
             t.start()
 
-        logging.info("✅ All producer threads running. Press Ctrl+C to exit.\n")
+        logging.info("All producer threads running. Press Ctrl+C to exit.\n")
         threads[-1].join()  # Wait for Input Listener
     except KeyboardInterrupt:
-        logging.info("🛑 Shutting down gracefully...")
+        logging.info("Shutting down gracefully...")
     finally:
         stop_event.set()
         try:
             producer.close(timeout=5)
-            logging.info("✅ Kafka producer closed")
+            logging.info("Kafka producer closed")
         except Exception as e:
-            logging.error("❌ Error closing producer: %s", e)
-        logging.info("✅ Producer terminated cleanly")
+            logging.error("Error closing producer: %s", e)
+        logging.info("Producer terminated cleanly")
 
