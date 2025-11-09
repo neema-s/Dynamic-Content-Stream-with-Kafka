@@ -1,7 +1,7 @@
 # 🚀 Dynamic Content Streaming System using Apache Kafka
 This project aims to simulate a dynamic Kafka-based content streaming system where topics can be created, updated, or deactivated in real time. The system should automatically recognize new topic creation requests, manage them through Kafka’s Admin API, and allow consumers to dynamically subscribe from active streams.
 
-##Team Roles:
+## Team Roles:
 
 - Node 1: Producer
 
@@ -24,17 +24,8 @@ This project implements a dynamic, real-time streaming platform where:
 ✔ Multiple users receive live streams independently
 
 ## 🏗️ System Architecture
-          +--------------------+
-          |   Admin + DB (N4)  |
-          | Topics + Subscriptions
-          +---------+----------+
-                    | REST API
-                    v
-+---------+   Kafka Broker   +-------------+
-| Node 1  |  (Node 2)        | Node 3      |
-|Producer +------------------>Consumers    |
-|Threads  |   Messages       |Multi-User   |
-+---------+                  +-------------+
+        <img width="1836" height="1084" alt="image" src="https://github.com/user-attachments/assets/ca934a58-8dc8-498e-b452-102f239401cc" />
+
 
 ## 🧱 Components (Nodes)
 
@@ -43,98 +34,87 @@ This project implements a dynamic, real-time streaming platform where:
 This node acts as the command center for topic lifecycle and user subscriptions.
 
 ✅ Features:
-
 - Approve / Reject / Activate / Deactivate topics
-
 - View list of live/active topics
-
 - Track which user is subscribed to which topic
-
 - Provides APIs for Producers and Consumers
-
 - Uses SQLite / MySQL as metadata store
 
-⚙️ Setup & Run
-# Install dependencies
+⚙️ Setup & Run: 
+
+Install dependencies
+```bash
 pip install -r requirements.txt
-
-# Initialize database
+```
+Initialize database
+```bash
 python3 db_setup.py
-
-# Start the Admin Server
+```
+Start the Admin Server
+```bash
 python3 app.py
+```
 
+Open UI in browser: http://<Node4_IP>:5000
 
-Open UI in browser:
-
-http://<Node4_IP>:5000
 
 ### Node 2 — Kafka Broker (Streaming Backbone)
 
 The broker handles message routing between Producers and Consumers.
 
 ✅ Features:
-
-Stores and delivers messages reliably
-
-Hosts dynamically created topics
-
-Prevents accidental topic creation
-
-Works closely with the Admin metadata
+- Stores and delivers messages reliably
+- Hosts dynamically created topics
+- Prevents accidental topic creation
+- Works closely with the Admin metadata
 
 🛠️ Required Server Config:
 
 Edit server.properties:
-
+```bash
 auto.create.topics.enable = false
 listeners=PLAINTEXT://0.0.0.0:9092
+```
 
 ▶ Start Commands:
+```bash
 zookeeper-server-start.sh config/zookeeper.properties
 kafka-server-start.sh config/server.properties
+```
 
-Node 1 — Multi-Threaded Kafka Producer
+
+## Node 1 — Multi-Threaded Kafka Producer
 
 This node dynamically streams Reddit content (or mock data) to active topics.
 
 🧵 Threads Used:
-Thread	Purpose
-Topic Watcher	Detects newly approved topics → creates topics in Kafka
-Publisher	Sends queued messages to Kafka topics
-Reddit Listener	Fetches real-time / mock posts for each active topic
+- Topic Watcher- Detects newly approved topics → creates topics in Kafka
+- Publisher- Sends queued messages to Kafka topics
+- Reddit Listener- Fetches real-time / mock posts for each active topic
+
 ▶ Run:
+```bash
 python3 producer.py
+```
+
 
 ### Node 3 — Dynamic Multi-User Consumer (Your Component)
 
 This consumer supports multiple users.
-Each user can:
-
+Each user can: 
 ✔ View currently active topics
 ✔ Subscribe to selected topics
 ✔ Unsubscribe at any time
 ✔ Receive real-time messages independently
 
 ✅ Key Features:
-
-Separate user state using Kafka Consumer Groups
-
-Live topic subscription updates (no restart needed)
-
-Auto-refresh message UI
-
-Admin DB subscription sync
+- Separate user state using Kafka Consumer Groups
+- Live topic subscription updates (no restart needed)
+- Auto-refresh message UI
+- Admin DB subscription sync
 
 ▶ Run the UI Consumer:
+```bash
 streamlit run consumer_app.py
+```
 
-🖥️ UI Interaction:
-
-Enter your username
-
-Select topics to subscribe
-
-Click Start Consumer
-
-View live streaming messages
