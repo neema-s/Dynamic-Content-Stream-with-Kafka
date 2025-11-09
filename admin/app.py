@@ -3,6 +3,8 @@ from models import db, Topic, UserSubscription
 import config, os
 
 app = Flask(__name__)
+# Connect Flask to SQLite database using SQLAlchemy
+
 app.config['SQLALCHEMY_DATABASE_URI'] = f"sqlite:///{config.DB_PATH}"
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db.init_app(app)
@@ -66,7 +68,7 @@ def api_unsubscribe():
     print(f" Unsubscribed {user} from {topic}")
     return jsonify({"message": f"{user} unsubscribed from {topic}"}), 200
 
-#   ADMIN PANEL (UI)
+#   ADMIN PANEL (UI routes)
 
 @app.route("/")
 def index():
@@ -127,6 +129,10 @@ def delete_topic(tid):
 # Subscription Management 
 @app.route("/api/subscribe", methods=["POST"])
 @app.route("/subscribe", methods=["POST"])
+#Handles both:
+#   - JSON requests from Consumers (via /api/subscribe)
+#   - Form requests from Admin UI (/subscribe)
+#   Adds a new record in user_subscriptions table.
 def subscribe():
     if request.is_json:
         data = request.get_json()
