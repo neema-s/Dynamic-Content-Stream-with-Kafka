@@ -1,4 +1,4 @@
-# 🚀 Dynamic Content Streaming System using Apache Kafka
+# 🚀 Dynamic Content Stream with Apache Kafka
 This project aims to simulate a dynamic Kafka-based content streaming system where topics can be created, updated, or deactivated in real time. The system should automatically recognize new topic creation requests, manage them through Kafka’s Admin API, and allow consumers to dynamically subscribe from active streams.
 
 ## Team Roles:
@@ -98,7 +98,7 @@ python3 producer.py
 ```
 
 
-### Node 3 — Dynamic Multi-User Consumer (Your Component)
+### Node 3 — Dynamic Multi-User Consumer
 
 This consumer supports multiple users.
 Each user can: 
