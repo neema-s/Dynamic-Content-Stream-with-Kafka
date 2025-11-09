@@ -24,7 +24,7 @@ This project implements a dynamic, real-time streaming platform where:
 ✔ Multiple users receive live streams independently
 
 ## 🏗️ System Architecture
-        <img width="1836" height="1084" alt="image" src="https://github.com/user-attachments/assets/ca934a58-8dc8-498e-b452-102f239401cc" />
+<img width="1836" height="1084" alt="image" src="https://github.com/user-attachments/assets/ca934a58-8dc8-498e-b452-102f239401cc" />
 
 
 ## 🧱 Components (Nodes)
