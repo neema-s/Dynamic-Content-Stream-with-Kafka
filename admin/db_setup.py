@@ -19,18 +19,18 @@ def init_db(reset=False, insert_samples=True):
 
     with app.app_context():
         if reset and os.path.exists(config.DB_PATH):
-            print("🗑️  Removing existing database...")
+            print("  Removing existing database...")
             os.remove(config.DB_PATH)
 
         db.create_all()
-        print(f"✅ Database initialized and tables created at {config.DB_PATH}")
+        print(f" Database initialized and tables created at {config.DB_PATH}")
 
-        # ✅ List tables to verify creation
+        # List tables to verify creation
         inspector = inspect(db.engine)
         tables = inspector.get_table_names()
-        print("📋 Tables created:", tables)
+        print(" Tables created:", tables)
 
-        # ✅ Insert sample topics if requested
+        # Insert sample topics if requested
         if insert_samples:
             existing_count = Topic.query.count()
             if existing_count == 0:
@@ -41,11 +41,11 @@ def init_db(reset=False, insert_samples=True):
                 ]
                 db.session.add_all(sample_topics)
                 db.session.commit()
-                print("🌱 Inserted sample topics:")
+                print(" Inserted sample topics:")
                 for t in sample_topics:
                     print(f"   - {t.topic_name} ({t.status})")
             else:
-                print("⚠️  Sample topics skipped — topics already exist.")
+                print("  Sample topics skipped — topics already exist.")
 
 if __name__ == "__main__":
     # Run with reset=True to rebuild a clean DB
